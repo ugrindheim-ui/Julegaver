@@ -78,7 +78,7 @@
       min-height:180px;
     }
     .who{font-weight:700;font-size:18px}
-    .hint{color:var(--muted)}
+    .hint{color:var(--muted);min-height:20px}
     .gift{
       display:none;
       margin-top:10px;
@@ -87,6 +87,7 @@
       background:rgba(124,247,197,.15);
       border:1px solid rgba(124,247,197,.4);
     }
+    .gift p{margin:6px 0 0}
     .disabled{opacity:.5}
     .footer{
       max-width:1000px;
@@ -124,38 +125,36 @@
   <div class="grid" id="grid"></div>
 </main>
 
-<div class="footer">
-  Tips: Trykk «Reset alle» før dere starter på julaften 🎅
-</div>
+<div class="footer"></div>
 
 <script>
-  /* ===========================
-     🎁 GAVENE DINE (OPPDATERT)
-     =========================== */
   const gifts = [
     {
       to: "Lillebror",
-      hint: "Noe lite… men med masse rytme 👀",
+      hint: "",
       title: "Teenage Engineering PO-12 rhythm",
-      desc: "En PO-12 rhythm (Pocket Operator) – perfekt for å lage beats og rytmer."
+      desc: ""
     },
     {
       to: "Mamma",
-      hint: "Litt kos, litt lesestoff og litt selvpleie ✨",
-      title: "Blader + hudpleie",
-      desc: "6 nummer av Hytteliv, 10 nummer av Allers – og en hudpleieserie fra Weleda."
+      hint: "",
+      title: "6 nr av Hytteliv + 10 nr av Allers + hudpleieserie fra Weleda",
+      desc: ""
     },
     {
       to: "Søster",
-      hint: "En tur fylt med storby, kaffe og opplevelser ✈️",
-      title: "Flybilletter til Berlin",
-      desc: "Flybilletter til Berlin på lavpriskalender – med rabattkode UNDER26."
+      hint: "",
+      title: "Flybilletter til Berlin på lavpriskalender med rabattkode UNDER26",
+      desc: ""
+    },
+    {
+      to: "Pappa",
+      hint: "",
+      title: "DNT medlemskap",
+      desc: ""
     }
   ];
 
-  /* ===========================
-     APP-LOGIKK
-     =========================== */
   const STORAGE_KEY = "julegaver_state_v1";
   const grid = document.getElementById("grid");
   const seq = document.getElementById("seq");
@@ -187,15 +186,21 @@
       const card = document.createElement("div");
       card.className = "card" + (locked ? " disabled" : "");
 
+      const hintText = (g.hint || "");
+
+      const descHtml = (g.desc && g.desc.trim().length > 0)
+        ? `<p>${escapeHtml(g.desc)}</p>`
+        : "";
+
       card.innerHTML = `
-        <div class="who">Til: ${g.to}</div>
-        <div class="hint">${g.hint}</div>
+        <div class="who">Til: ${escapeHtml(g.to)}</div>
+        <div class="hint">${escapeHtml(hintText)}</div>
         <button class="btn" ${revealed||locked?"disabled":""}>
           ${revealed?"Avslørt ✅":"Reveal"}
         </button>
         <div class="gift" style="display:${revealed?"block":"none"}">
-          <strong>${g.title}</strong>
-          <p>${g.desc}</p>
+          <strong>${escapeHtml(g.title)}</strong>
+          ${descHtml}
         </div>
       `;
 
@@ -211,6 +216,15 @@
     const n = nextUnrevealed();
     revealNextBtn.disabled = n===-1;
     revealNextBtn.textContent = n===-1 ? "Alt er avslørt 🎄" : `Reveal neste (#${n+1})`;
+  }
+
+  function escapeHtml(s){
+    return String(s)
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
   }
 
   seq.onchange = ()=>{state.sequence=seq.checked;save();render();};
