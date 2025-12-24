@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="no">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Julegave-reveal 🎁</title>
+
+  <style>
+    :root{
+      --bg1:#0b1220;
+      --bg2:#1b2a45;
+      --card:#0f1b2e;
+      --text:#f5f7ff;
+      --muted:#b7c2e0;
+      --accent:#ff3b7a;
+      --accent2:#7cf7c5;
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color:var(--text);
+      background:linear-gradient(180deg,var(--bg1),var(--bg2));
+    }
+    header{
+      max-width:1000px;
+      margin:auto;
+      padding:30px 20px 10px;
+      display:flex;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      gap:20px;
+    }
+    h1{margin:0;font-size:36px}
+    .subtitle{color:var(--muted);max-width:60ch}
+
+    .panel{
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:var(--radius);
+      padding:14px;
+    }
+    label{display:flex;gap:10px;align-items:center;color:var(--muted)}
+    input{accent-color:var(--accent)}
+
+    .btn{
+      border:0;
+      padding:10px 14px;
+      border-radius:12px;
+      font-weight:600;
+      cursor:pointer;
+      background:linear-gradient(135deg,var(--accent2),#b7ffe4);
+      margin-right:6px;
+    }
+    .btn.secondary{
+      background:linear-gradient(135deg,#ffd1e0,#fff);
+    }
+
+    main{
+      max-width:1000px;
+      margin:auto;
+      padding:20px;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+      gap:14px;
+    }
+    .card{
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:var(--radius);
+      padding:16px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      min-height:180px;
+    }
+    .who{font-weight:700;font-size:18px}
+    .hint{color:var(--muted)}
+    .gift{
+      display:none;
+      margin-top:10px;
+      padding:12px;
+      border-radius:12px;
+      background:rgba(124,247,197,.15);
+      border:1px solid rgba(124,247,197,.4);
+    }
+    .disabled{opacity:.5}
+    .footer{
+      max-width:1000px;
+      margin:auto;
+      padding:0 20px 30px;
+      color:rgba(255,255,255,.6);
+      font-size:13px;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <h1>Julegaver 🎄🎁</h1>
+    <p class="subtitle">
+      Trykk «Reveal» for å avsløre gavene.
+      Slå på rekkefølge for ekstra spenning ✨
+    </p>
+  </div>
+
+  <div class="panel">
+    <label>
+      <input id="seq" type="checkbox" checked>
+      Reveal i rekkefølge
+    </label>
+    <br>
+    <button class="btn secondary" id="resetBtn">Reset alle</button>
+    <button class="btn" id="revealNextBtn">Reveal neste</button>
+  </div>
+</header>
+
+<main>
+  <div class="grid" id="grid"></div>
+</main>
+
+<div class="footer">
+  Tips: Trykk «Reset alle» før dere starter på julaften 🎅
+</div>
+
+<script>
+  /* ===========================
+     🎁 GAVENE DINE (OPPDATERT)
+     =========================== */
+  const gifts = [
+    {
+      to: "Lillebror",
+      hint: "Noe lite… men med masse rytme 👀",
+      title: "Teenage Engineering PO-12 rhythm",
+      desc: "En PO-12 rhythm (Pocket Operator) – perfekt for å lage beats og rytmer."
+    },
+    {
+      to: "Mamma",
+      hint: "Litt kos, litt lesestoff og litt selvpleie ✨",
+      title: "Blader + hudpleie",
+      desc: "6 nummer av Hytteliv, 10 nummer av Allers – og en hudpleieserie fra Weleda."
+    },
+    {
+      to: "Søster",
+      hint: "En tur fylt med storby, kaffe og opplevelser ✈️",
+      title: "Flybilletter til Berlin",
+      desc: "Flybilletter til Berlin på lavpriskalender – med rabattkode UNDER26."
+    }
+  ];
+
+  /* ===========================
+     APP-LOGIKK
+     =========================== */
+  const STORAGE_KEY = "julegaver_state_v1";
+  const grid = document.getElementById("grid");
+  const seq = document.getElementById("seq");
+  const resetBtn = document.getElementById("resetBtn");
+  const revealNextBtn = document.getElementById("revealNextBtn");
+
+  const state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+    revealed: {},
+    sequence: true
+  };
+
+  seq.checked = state.sequence;
+
+  function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+  function nextUnrevealed(){
+    for(let i=0;i<gifts.length;i++){
+      if(!state.revealed[i]) return i;
+    }
+    return -1;
+  }
+
+  function render(){
+    grid.innerHTML = "";
+    gifts.forEach((g,i)=>{
+      const revealed = !!state.revealed[i];
+      const locked = seq.checked && !revealed && i !== nextUnrevealed();
+
+      const card = document.createElement("div");
+      card.className = "card" + (locked ? " disabled" : "");
+
+      card.innerHTML = `
+        <div class="who">Til: ${g.to}</div>
+        <div class="hint">${g.hint}</div>
+        <button class="btn" ${revealed||locked?"disabled":""}>
+          ${revealed?"Avslørt ✅":"Reveal"}
+        </button>
+        <div class="gift" style="display:${revealed?"block":"none"}">
+          <strong>${g.title}</strong>
+          <p>${g.desc}</p>
+        </div>
+      `;
+
+      card.querySelector("button").onclick = ()=>{
+        state.revealed[i]=true;
+        save();
+        render();
+      };
+
+      grid.appendChild(card);
+    });
+
+    const n = nextUnrevealed();
+    revealNextBtn.disabled = n===-1;
+    revealNextBtn.textContent = n===-1 ? "Alt er avslørt 🎄" : `Reveal neste (#${n+1})`;
+  }
+
+  seq.onchange = ()=>{state.sequence=seq.checked;save();render();};
+  resetBtn.onclick = ()=>{
+    if(confirm("Reset alle gaver?")){
+      state.revealed={};
+      save();
+      render();
+    }
+  };
+  revealNextBtn.onclick = ()=>{
+    const n = nextUnrevealed();
+    if(n!==-1){
+      state.revealed[n]=true;
+      save();
+      render();
+    }
+  };
+
+  render();
+</script>
+
+</body>
+</html>
